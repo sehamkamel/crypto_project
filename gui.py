@@ -1,6 +1,7 @@
 import tkinter as tk
 from tkinter import ttk
 import random
+from Algorithsms import onetimepad
 
 # -------------------- Themes --------------------
 # Define color schemes for Light and Dark modes (مخططات الألوان للوضع الفاتح والداكن)
@@ -181,14 +182,48 @@ def encrypt_action():
     message = text_input.get()
     key = key_input.get()
     method = method_var.get()
-    result_box.insert(tk.END, f"Encrypted using {method}:\n'{message}' with key '{key}'")
+
+    if message == "":
+        result_box.insert(tk.END, "⚠️ Enter a message first!")
+        return
+
+    if method == "One Time Pad":
+        if key == "":
+            result_box.insert(tk.END, "⚠️ Enter a key for OTP!")
+            return
+        try:
+            ciphertext = onetimepad.encrypt(message, key)
+            result_box.insert(tk.END, ciphertext)
+        except Exception as e:
+            result_box.insert(tk.END, f"Error: {str(e)}")
+        return
+
+    else:
+        result_box.insert(tk.END, f"Method '{method}' not implemented yet!")
 
 def decrypt_action():
     result_box.delete(1.0, tk.END)
     message = text_input.get()
     key = key_input.get()
     method = method_var.get()
-    result_box.insert(tk.END, f"Decrypted using {method}:\n'{message}' with key '{key}'")
+
+    if message == "":
+        result_box.insert(tk.END, "⚠️ Enter a message first!")
+        return
+
+    if method == "One Time Pad":
+        if key == "":
+            result_box.insert(tk.END, "⚠️ Enter a key for OTP!")
+            return
+        try:
+            plaintext = onetimepad.decrypt(message, key)
+            result_box.insert(tk.END, plaintext)
+        except Exception as e:
+            result_box.insert(tk.END, f"Error: {str(e)}")
+        return
+
+    else:
+            result_box.insert(tk.END, f"Method '{method}' not implemented yet!")
 
 # Capsule encrypt/decrypt buttons (أزرار التشفير وفك التشفير الكبسولية)
 encrypt_btn = create_capsule_button(card_buttons, "Encrypt", encrypt_action)
