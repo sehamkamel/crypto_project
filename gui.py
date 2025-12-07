@@ -1,6 +1,9 @@
 import tkinter as tk
 from tkinter import ttk
 import random
+from Algorithms.DES_keygen import des_key_generation, validate_des_key
+
+
 
 # -------------------- Themes --------------------
 # Define color schemes for Light and Dark modes (مخططات الألوان للوضع الفاتح والداكن)
@@ -44,7 +47,7 @@ theme_updatable_labels = []
 appbar = tk.Frame(root, bg=current_theme["PRIMARY"], height=60)
 appbar.pack(fill="x")
 
-title = tk.Label(appbar, text="Encryption ",
+title = tk.Label(appbar, text="Cryptography ",
                  bg=current_theme["PRIMARY"], fg="white",
                  font=("Roboto", 18, "bold"))
 title.pack(pady=10)
@@ -160,6 +163,43 @@ method_var = tk.StringVar(value="AES") # Keeping AES as default since it's still
 method_menu = ttk.OptionMenu(card2, method_var, "AES", *methods)
 method_menu.pack(fill="x", padx=15, pady=5)
 
+def update_buttons(*args):
+    result_box.delete(1.0, tk.END)
+    key_input.delete(0, tk.END)
+    method = method_var.get()
+
+    if method == "DES":
+        # ❌ Hide Message only
+        text_label.pack_forget()
+        text_input.pack_forget()
+
+        # ✔️ Keep Key visible
+        key_label.pack(anchor="w", padx=15)
+        key_input.pack(fill="x", padx=15, pady=5, ipady=6)
+
+        # ❌ Hide Encrypt/Decrypt
+        encrypt_btn.pack_forget()
+        decrypt_btn.pack_forget()
+
+        # ✔️ Show Generate Button only
+        generate_btn.pack(pady=10)
+
+    else:
+        # ✔️ Show Message + Key again
+        text_label.pack(anchor="w", padx=15)
+        text_input.pack(fill="x", padx=15, pady=5, ipady=6)
+        key_label.pack(anchor="w", padx=15)
+        key_input.pack(fill="x", padx=15, pady=5, ipady=6)
+
+        # ✔️ Show Encrypt/Decrypt
+        generate_btn.pack_forget()
+        encrypt_btn.pack(pady=10)
+        decrypt_btn.pack(pady=5)
+
+
+method_var.trace("w", update_buttons)
+
+
 card3 = create_card(root)
 result_label = tk.Label(card3, text="Result", bg=current_theme["CARD"],
                         fg=current_theme["TEXT"], font=("Roboto", 11, "bold"))
@@ -190,9 +230,48 @@ def decrypt_action():
     method = method_var.get()
     result_box.insert(tk.END, f"Decrypted using {method}:\n'{message}' with key '{key}'")
 
+# Generate DES Key function
+def generate_des_key():
+    # مسح النتيجة القديمة
+    result_box.delete(1.0, tk.END)
+    
+    # قراءة المفتاح من المستخدم
+    user_key = key_input.get().strip()
+    
+    if not user_key:
+        result_box.insert(tk.END, "⚠️ Please enter a key first!\n")
+        return
+    
+    # التحقق من صحة المفتاح
+    if validate_des_key(user_key) is None:
+        result_box.insert(tk.END, "❌ Invalid key! Must be 16 hex digits or 64-bit binary.\n")
+        key_input.delete(0, tk.END)  # مسح المفتاح الخاطئ من الإدخال
+        return
+
+    try:
+        # توليد Round Keys
+        round_keys = des_key_generation(user_key)
+    except Exception as e:
+        result_box.insert(tk.END, f"Error: {str(e)}\n")
+        return
+
+    # عرض النتائج
+    result_box.insert(tk.END, "🔑 Round Keys:\n")
+    for i, rk in enumerate(round_keys, start=1):
+        result_box.insert(tk.END, f"Round {i}: {rk}\n")
+
+
+
+
+
 # Capsule encrypt/decrypt buttons (أزرار التشفير وفك التشفير الكبسولية)
 encrypt_btn = create_capsule_button(card_buttons, "Encrypt", encrypt_action)
 decrypt_btn = create_capsule_button(card_buttons, "Decrypt", decrypt_action)
+
+# Capsule button for DES key generation
+generate_btn = create_capsule_button(card_buttons, "Generate Key", generate_des_key)
+generate_btn.pack_forget()  # نخليه مخفي في البداية
+
 
 encrypt_btn.pack(pady=10)
 decrypt_btn.pack(pady=5)
